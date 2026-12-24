@@ -188,6 +188,24 @@ const play = () => au.play().then(show, show);
 au.onplay = au.onpause = show; au.volume = .8;
 mus.onclick = () => au.paused ? play() : au.pause();
 
+// النزول التلقائي بعد فتح الظرف: يوقف إذا الضيف لمس الشاشة، ويكمل بعد ما يتركها
+const SPEED = 70, FIRST = 2500, REST = 4000; // بكسل بالثانية، وانتظار بالملي ثانية
+const auto = () => {
+  let pos = scrollY, last = 0, hold = performance.now() + FIRST, down = false;
+  const pause = () => { hold = performance.now() + REST; };
+  addEventListener('touchstart', () => { down = true; }, {passive: true});
+  for (const e of ['touchend', 'touchcancel']) addEventListener(e, () => { down = false; pause(); }, {passive: true});
+  for (const e of ['wheel', 'keydown', 'mousedown']) addEventListener(e, pause, {passive: true});
+  const step = t => {
+    const end = document.documentElement.scrollHeight - innerHeight;
+    if (scrollY >= end - 2) return; // وصل للنهاية
+    if (down || t < hold) pos = scrollY;
+    else { pos += SPEED * Math.min(t - last, 50) / 1000; scrollTo(0, pos); }
+    last = t; requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
 let opened = false;
 $('seal').onclick = () => {
   if (opened) return; opened = true; play();
@@ -195,7 +213,7 @@ $('seal').onclick = () => {
   env.classList.add('lit'); scrollTo(0, 0);
   setTimeout(() => env.classList.add('go'), 1300 * q);
   setTimeout(() => env.classList.add('done'), 2900 * q);
-  setTimeout(() => { env.remove(); document.body.classList.remove('shut'); $('site').inert = false; }, 3900 * q);
+  setTimeout(() => { env.remove(); document.body.classList.remove('shut'); $('site').inert = false; if (q == 1) auto(); }, 3900 * q);
 };
 
 const tick = () => {
